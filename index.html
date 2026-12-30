@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AHASRI FOOTGOLF 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07170e;color:white;font-family:Arial,sans-serif;overflow:hidden}
+#game{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;text-shadow:0 2px 5px #000}
+.panel{background:#07170dcc;padding:10px 14px;border:1px solid #ffffff30;border-radius:12px}
+.brand{font-weight:900;letter-spacing:1px;font-size:14px}
+.small{font-size:10px;color:#c5d9c7;margin-top:4px}
+#bottom{position:fixed;bottom:14px;left:12px;right:12px;background:#07170de8;border:1px solid #ffffff35;border-radius:16px;padding:13px}
+#status{font-size:12px;color:#d8efcf;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px}
+button{border:0;border-radius:10px;padding:14px 18px;font-weight:bold;font-size:14px}
+#kick{flex:1;background:#a5e75d;color:#12210c}
+#reset{background:#ffffff20;color:white}
+#power{width:100%;accent-color:#a5e75d;margin:8px 0}
+#loading{position:fixed;inset:0;background:#07170e;display:grid;place-items:center;text-align:center;z-index:5}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="panel"><div class="brand">AHASRI FOOTGOLF</div><div class="small">REALISTIC 3D · HOLE 01</div></div>
+ <div class="panel" style="text-align:right">PAR 3<br><b id="shots">0 SHOTS</b></div>
+</div>
+<div id="bottom">
+ <div id="status">DRAG ON THE COURSE TO AIM</div>
+ <div class="row"><span style="font-size:11px">POWER</span><input id="power" type="range" min="10" max="100" value="55"><b id="pct">55%</b></div>
+ <div class="row"><button id="kick">⚽ KICK BALL</button><button id="reset">RESET</button></div>
+</div>
+<div id="loading"><div><div style="font-size:35px">⛳</div><b>AHASRI FOOTGOLF 3D</b><p style="font-size:12px;color:#b6cbb6">Loading 3D course...</p></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const root=document.getElementById('game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bc9e9);
+scene.fog=new THREE.Fog(0x9bc9e9,45,110);
+
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+root.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xe5f4ff,0x42603a,2));
+const sun=new THREE.DirectionalLight(0xffefcf,3);
+sun.position.set(-15,25,10);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+scene.add(sun);
+
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+function box(w,h,d,color,x,y,z){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));
+ m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m;
+}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(110,110),mat(0x356b35));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+
+const fair=new THREE.Mesh(new THREE.PlaneGeometry(15,39),mat(0x5b984a));
+fair.rotation.x=-Math.PI/2;fair.position.set(0,.025,-10);
+fair.receiveShadow=true;scene.add(fair);
+
+const green=new THREE.Mesh(new THREE.CircleGeometry(5,48),mat(0x83b969));
+green.rotation.x=-Math.PI/2;green.position.set(0,.04,-27);scene.add(green);
+
+// Grass stripes
+for(let i=0;i<9;i++){
+ const s=new THREE.Mesh(new THREE.PlaneGeometry(14,2.1),mat(i%2?0x548e45:0x659e50));
+ s.rotation.x=-Math.PI/2;s.position.set(0,.035,-27+i*4);scene.add(s);
+}
+
+// Sand bunkers
+for(const [x,z] of [[-6,-16],[6,-9]]){
+ const b=new THREE.Mesh(new THREE.CircleGeometry(2,32),mat(0xd8c49b));
+ b.rotation.x=-Math.PI/2;b.position.set(x,.045,z);scene.add(b);
+}
+
+// Trees
+function tree(x,z,size=1){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.14,.22,1.6*size,8),mat(0x67452a));
+ trunk.position.set(x,.8*size,z);trunk.castShadow=true;scene.add(trunk);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(1.2*size,12,10),mat(0x24582d));
+ crown.position.set(x,2*size,z);crown.scale.y=1.2;crown.castShadow=true;scene.add(crown);
+}
+[[-11,-8],[-12,-22],[11,-12],[12,-27],[-10,5],[10,5],[-17,-15],[17,-5]].forEach(p=>tree(...p,1.1));
+
+// Distant hills
+for(let i=0;i<8;i++){
+ const h=new THREE.Mesh(new THREE.SphereGeometry(8,16,12),mat(i%2?0x638d59:0x719b63));
+ h.scale.set(1,.35,.6);h.position.set((i-4)*13,-1,-48);scene.add(h);
+}
+
+// Hole and flag
+const hole=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.07,32),mat(0x101510));
+hole.position.set(0,.07,-27);scene.add(hole);
+const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,3,8),mat(0xffffff));
+pole.position.set(0,1.55,-27);scene.add(pole);
+const flag=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.65),new THREE.MeshStandardMaterial({color:0xe63b35,side:THREE.DoubleSide}));
+flag.position.set(.55,2.55,-27);scene.add(flag);
+
+// Football
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.48,32,24),mat(0xf4f4ee,.45));
+ball.position.set(0,.48,9);ball.castShadow=true;scene.add(ball);
+const ballLine=new THREE.Mesh(new THREE.TorusGeometry(.2,.025,8,24),mat(0x222222));
+ballLine.position.set(0,0,.46);ball.add(ballLine);
+
+const start=ball.position.clone();
+let velocity=new THREE.Vector3(),moving=false,shots=0,aim=0,won=false;
+let pointerStart=null;
+const status=document.getElementById('status');
+const power=document.getElementById('power');
+const pct=document.getElementById('pct');
+power.oninput=()=>pct.textContent=power.value+'%';
+
+function shoot(){
+ if(moving||won)return;
+ const p=Number(power.value);
+ const a=aim*Math.PI/180;
+ velocity.set(Math.sin(a)*p*.105,.15+p*.001,-Math.cos(a)*p*.105);
+ moving=true;shots++;
+ document.getElementById('shots').textContent=shots+' SHOTS';
+ status.textContent='BALL IN MOTION';
+}
+document.getElementById('kick').onclick=shoot;
+function reset(){
+ ball.position.copy(start);velocity.set(0,0,0);moving=false;won=false;
+ shots=0;aim=0;document.getElementById('shots').textContent='0 SHOTS';
+ status.textContent='DRAG ON THE COURSE TO AIM';
+ power.value=55;pct.textContent='55%';
+}
+document.getElementById('reset').onclick=reset;
+
+// Swipe aiming
+renderer.domElement.addEventListener('pointerdown',e=>{
+ pointerStart={x:e.clientX,y:e.clientY};
+ renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!pointerStart||moving||won)return;
+ const dx=e.clientX-pointerStart.x,dy=e.clientY-pointerStart.y;
+ if(Math.hypot(dx,dy)>8){
+  aim=(Math.atan2(dx,-dy)*180/Math.PI+360)%360;
+  power.value=Math.min(100,Math.max(10,Math.hypot(dx,dy)*.65));
+  pct.textContent=power.value+'%';
+  status.textContent='AIM '+Math.round(aim)+'°';
+ }
+});
+renderer.domElement.addEventListener('pointerup',()=>pointerStart=null);
+
+// Resize
+function resize(){
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+}
+addEventListener('resize',resize);resize();
+
+camera.position.set(0,8,21);
+camera.lookAt(0,0,-12);
+
+let last=performance.now();
+function animate(now){
+ requestAnimationFrame(animate);
+ const dt=Math.min((now-last)/1000,.04);last=now;
+ if(moving){
+  velocity.y-=9.8*dt;
+  ball.position.addScaledVector(velocity,dt);
+  if(ball.position.y<.48){
+   ball.position.y=.48;velocity.y=Math.max(0,velocity.y)*.32;
+  }
+  velocity.x*=Math.pow(.985,dt*60);
+  velocity.z*=Math.pow(.985,dt*60);
+  ball.rotation.x+=velocity.z*dt*1.8;
+  ball.rotation.z-=velocity.x*dt*1.8;
+  if(Math.hypot(ball.position.x,ball.position.z+27)<.7&&ball.position.z< -25&&velocity.length()<6){
+   won=true;moving=false;velocity.set(0,0,0);
+   status.textContent='🏆 HOLE COMPLETED!';
+  }else if(velocity.length()<.22){
+   moving=false;velocity.set(0,0,0);
+   status.textContent='BALL STOPPED · NEXT SHOT';
+  }
+ }
+ camera.position.lerp(new THREE.Vector3(ball.position.x*.45,8,ball.position.z+12),.035);
+ camera.lookAt(ball.position.x*.35,0,ball.position.z-10);
+ renderer.render(scene,camera);
+}
+document.getElementById('loading').style.display='none';
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
