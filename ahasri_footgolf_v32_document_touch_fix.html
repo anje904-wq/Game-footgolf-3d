@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AHASRI FOOTGOLF 3D — Prototype v2</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none;background:#07120d;font-family:Arial,sans-serif;color:#fff}canvas{display:block;touch-action:none;overscroll-behavior:contain}#hud{position:fixed;inset:0;pointer-events:none}.brand{position:absolute;top:14px;left:14px;font-weight:900;font-style:italic;letter-spacing:1px;text-shadow:0 2px 8px #000}.brand span{color:#ff2638}.panel{position:absolute;left:12px;right:12px;bottom:14px;padding:13px 14px 15px;border:1px solid #ffffff35;border-radius:16px;background:linear-gradient(135deg,#07130de8,#111a18df);box-shadow:0 8px 30px #0008;pointer-events:auto}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.small{font-size:12px;color:#c5d3ca}.value{font-weight:800;font-size:14px}.meter{height:9px;border-radius:9px;background:#34423b;margin:9px 0 12px;overflow:hidden}.meter>div{height:100%;width:55%;background:linear-gradient(90deg,#f5c542,#ff3349);border-radius:9px}input[type=range]{width:100%;accent-color:#ff3547;margin:0 0 12px}button{border:0;border-radius:11px;padding:13px 16px;color:#fff;background:#e92338;font-weight:900;letter-spacing:.5px;font-size:14px;box-shadow:0 4px 14px #e9233855}button.secondary{background:#26372f;border:1px solid #ffffff30}.buttons{display:flex;gap:9px}.buttons button{flex:1}.control{display:flex;gap:10px;align-items:center;margin:8px 0}.control label{font-size:11px;color:#c5d3ca;min-width:72px}.control input{flex:1;margin:0}.control select{flex:1;min-width:0;background:#26372f;color:#fff;border:1px solid #ffffff40;border-radius:9px;padding:9px;font-weight:700}.hint{position:absolute;top:48px;left:14px;font-size:11px;color:#e2eee5;text-shadow:0 2px 5px #000}.distanceTag{position:absolute;top:112px;left:50%;transform:translateX(-50%);padding:9px 14px;border:1px solid #e7c76a;border-radius:9px;background:#17252ddd;text-align:center;box-shadow:0 4px 16px #0007;min-width:92px}.distanceTag strong{display:block;font-size:23px;line-height:1.05}.distanceTag small{font-size:10px;color:#d5e5d4}.aimHint{position:absolute;top:66px;left:50%;transform:translateX(-50%);padding:9px 14px;border-radius:20px;background:#14243be8;border:1px solid #e9a17d;font-size:12px;font-weight:700;white-space:nowrap}.toast{position:absolute;top:78px;left:50%;transform:translateX(-50%);padding:8px 13px;border-radius:20px;background:#07130dd9;border:1px solid #ffffff30;font-size:12px;white-space:nowrap}.hidden{display:none}
+
+.topHud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.hudPill{background:#102039eF;border:1px solid #ffffff26;border-radius:12px;padding:9px 12px;box-shadow:0 4px 14px #0005;font-weight:800;font-size:12px;pointer-events:auto}
+.hudPill small{display:block;color:#cbd8df;font-size:10px;margin-top:3px;font-weight:600}
+.playerPill{background:#f1f0df;color:#20362e;border-radius:12px;padding:10px 12px;font-weight:900;font-size:12px}
+.bottomLeft{position:absolute;left:12px;bottom:18px;display:flex;flex-direction:column;gap:9px;pointer-events:auto;max-width:58%}
+.powerCard{background:#102039eF;border:1px solid #ffffff28;border-radius:14px;padding:10px 12px;min-width:160px;box-shadow:0 4px 16px #0006}
+.powerCard .powerLine{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:18px}
+.powerCard .small{font-size:10px}
+.powerCard input{margin:8px 0 0;height:18px;accent-color:#f1c84a}
+.bottomActions{display:flex;gap:7px}
+.roundBtn{width:46px;height:46px;border-radius:12px;padding:0;background:#102039ed;border:1px solid #ffffff24;font-size:18px;display:grid;place-items:center}
+.rightActions{position:absolute;right:12px;bottom:18px;display:flex;flex-direction:column;gap:8px;align-items:stretch;pointer-events:auto}
+.shotBtn{width:76px;padding:10px 7px;border-radius:11px;background:#102039ed;border:1px solid #ffffff30;font-size:11px;letter-spacing:0}
+.shotBtn.active{background:#d34a17;border:1px solid #ffc37d}
+
+.resetBtn{width:76px;height:40px;background:#26372f;border:1px solid #ffffff55;font-size:10px;padding:6px}
+#shotType{display:none}
+#toast{top:78px;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+@media(max-height:700px){.bottomLeft,.rightActions{bottom:10px}.powerCard{padding:7px 9px}.roundBtn{width:40px;height:40px}.shotBtn{padding:7px 5px}}
+</style>
+</head><body>
+<div id="hud">
+<div class="brand">AHASRI <span>FOOTGOLF 3D</span></div>
+<div class="topHud">
+ <div class="hudPill">1 · PAR 4 · <span id="topDistance">94 m</span><small id="windText">↘ 11 km/h</small></div>
+ <div class="playerPill">AHASRI · T1</div>
+</div>
+<div class="aimHint" id="aimHint">Tarik dari bola ke arah sasaran</div>
+<div class="distanceTag"><strong id="distanceValue">94<small> m</small></strong><small id="elevationValue">▼ 1.6 m · TO PIN</small></div>
+<div id="toast" class="toast">Tarik dari bola ke sasaran, lepaskan untuk sepak</div>
+<div class="bottomLeft">
+ <div class="powerCard"><div class="powerLine"><span id="powerText">55%</span><span class="small">POWER</span></div><input id="power" type="range" min="10" max="100" value="55"></div>
+ <div class="bottomActions"><button id="reset" class="roundBtn" aria-label="Reset ball">↺</button></div>
+</div>
+<div class="rightActions">
+ <button class="shotBtn active" data-shot="ground">➜ LOW</button>
+ <button class="shotBtn" data-shot="chip">⌒ CHIP</button>
+ <button class="shotBtn" data-shot="loft">↗ HIGH</button>
+ <select id="shotType"><option value="ground">Ground shot</option><option value="loft">High shot</option><option value="chip">Chip shot</option></select>
+</div>
+<div class="distanceTag" style="display:none"><strong>94</strong></div>
+<div class="aimHint" style="display:none"></div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c9d8);scene.fog=new THREE.Fog(0xa9c9d8,58,155);
+const camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,220);camera.position.set(0,7,13);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.85));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f3ff,0x263b25,2.25));const sun=new THREE.DirectionalLight(0xffedcf,3.35);sun.position.set(-15,24,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.00025;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
+const mat=(c,r=.9,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),mat(0x356b38));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// Fairway: clearly defined central playing corridor, cut shorter than the surrounding rough
+const fairwayBase=new THREE.Mesh(new THREE.PlaneGeometry(17,48),mat(0x397b3d,.98));fairwayBase.rotation.x=-Math.PI/2;fairwayBase.position.set(0,.022,-16);fairwayBase.receiveShadow=true;scene.add(fairwayBase);
+for(let i=0;i<3;i++){const strip=new THREE.Mesh(new THREE.PlaneGeometry(5.65,48),mat(i%2?0x4c9149:0x579b50,1));strip.rotation.x=-Math.PI/2;strip.position.set((i-1)*5.68,.03,-16);strip.receiveShadow=true;scene.add(strip)}
+// Soft collar between fairway and putting green
+const fringe=new THREE.Mesh(new THREE.CircleGeometry(6.2,64),mat(0x4b8744,1));fringe.rotation.x=-Math.PI/2;fringe.position.set(0,.035,-31);fringe.receiveShadow=true;scene.add(fringe);
+// Tee pad and subtle mowing bands
+const teePad=new THREE.Mesh(new THREE.PlaneGeometry(5.8,3.2),mat(0x477b3e,.96));teePad.rotation.x=-Math.PI/2;teePad.position.set(0,.04,2.0);teePad.receiveShadow=true;scene.add(teePad);
+for(let i=0;i<18;i++){const band=new THREE.Mesh(new THREE.PlaneGeometry(16,.055),mat(i%2?0x6ba45a:0x3e7e40,1));band.rotation.x=-Math.PI/2;band.position.set(0,.032,-4-i*2.25);band.receiveShadow=true;scene.add(band)}
+// green and cup
+const green=new THREE.Mesh(new THREE.CircleGeometry(5.3,80),mat(0x79b95b,.72));green.rotation.x=-Math.PI/2;green.position.set(0,.052,-31);green.receiveShadow=true;scene.add(green);
+const greenEdge=new THREE.Mesh(new THREE.TorusGeometry(5.3,.07,8,80),mat(0x9bcf70,.85));greenEdge.rotation.x=Math.PI/2;greenEdge.position.set(0,.075,-31);scene.add(greenEdge);
+const cup=new THREE.Mesh(new THREE.CylinderGeometry(.88,.88,.045,48),mat(0x080b09));cup.position.set(0,.045,-31);scene.add(cup);
+// Raised pale rim makes the cup visibly wider than the football (1.08m vs 0.72m).
+const cupRim=new THREE.Mesh(new THREE.TorusGeometry(.89,.09,14,56),mat(0xe8e5d7,.25,.25));cupRim.rotation.x=Math.PI/2;cupRim.position.set(0,.09,-31);cupRim.castShadow=true;scene.add(cupRim);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,3.1,10),mat(0xd7dce0,.35,.7));pole.position.set(0,1.6,-31);pole.castShadow=true;scene.add(pole);const flag=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.72),new THREE.MeshStandardMaterial({color:0xe92338,side:THREE.DoubleSide,roughness:.65}));flag.position.set(.63,2.75,-31);scene.add(flag);
+// Depressed sand bunkers: bowl-shaped sand floor with a raised grass lip to show depth
+function makeBunker(x,z,rx,rz){
+ const verts=[],indices=[],rings=8,segs=40;
+ for(let r=0;r<=rings;r++){const t=r/rings;for(let j=0;j<=segs;j++){const a=j/segs*Math.PI*2;const bowlDepth=.42*Math.pow(1-t,1.65);verts.push(Math.cos(a)*rx*t,.055-bowlDepth,Math.sin(a)*rz*t)}}
+ for(let r=0;r<rings;r++)for(let j=0;j<segs;j++){const a=r*(segs+1)+j,b=a+segs+1;indices.push(a,b,a+1,b,b+1,a+1)}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const sand=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xd7c18b,roughness:1,side:THREE.DoubleSide}));sand.position.set(x,0,z);sand.receiveShadow=true;scene.add(sand);
+ const lip=new THREE.Mesh(new THREE.TorusGeometry(1,.12,10,48),mat(0x477b3e,1));lip.scale.set(rx,rz,1);lip.rotation.x=Math.PI/2;lip.position.set(x,.055,z);lip.receiveShadow=true;scene.add(lip);
+}
+makeBunker(-7,-23,3,2);makeBunker(7,-27,3,2.2);
+// water feature
+const water=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshPhysicalMaterial({color:0x3e9eb0,roughness:.18,metalness:.12,transparent:true,opacity:.9}));water.scale.set(8,4,1);water.rotation.x=-Math.PI/2;water.position.set(13,.08,-17);scene.add(water);
+// trees
+function tree(x,z,h){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,h*.42,8),mat(0x765035));trunk.position.set(x,h*.21,z);trunk.castShadow=true;scene.add(trunk);for(let j=0;j<5;j++){const crown=new THREE.Mesh(new THREE.ConeGeometry(h*.24,h*.48,8),mat(j%2?0x1e6536:0x287744));crown.position.set(x+(Math.random()-.5)*.35,h*.55+j*.23,z+(Math.random()-.5)*.35);crown.castShadow=true;scene.add(crown)}}
+for(let i=0;i<28;i++){const x=(i%2?1:-1)*(10+Math.random()*13),z=-Math.random()*47+5;tree(x,z,3.2+Math.random()*2.8)}
+// Low-poly rough grass details along the fairway edges
+const grassMatA=mat(0x285d32,1),grassMatB=mat(0x39743a,1);
+for(let i=0;i<90;i++){const side=i%2?1:-1;const x=side*(7.8+Math.random()*5.5),z=2-Math.random()*44;const tuft=new THREE.Mesh(new THREE.ConeGeometry(.055+Math.random()*.035,.22+Math.random()*.18,4),i%2?grassMatA:grassMatB);tuft.position.set(x,.12,z);tuft.rotation.z=(Math.random()-.5)*.45;tuft.castShadow=false;scene.add(tuft)}
+// Dense tropical bushes lining both sides of the fairway
+const bushMats=[mat(0x174c2b,1),mat(0x216337,1),mat(0x2d7540,1)];
+for(let side of [-1,1]){for(let i=0;i<13;i++){const z=1-i*3.25;const x=side*(10.2+(i%3)*.65);const group=new THREE.Group();for(let j=0;j<4;j++){const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(.72+(j%2)*.13,1),bushMats[(i+j)%bushMats.length]);shrub.position.set((j%2-.5)*.72,.55+(j%3)*.12,(j<2?-.25:.25));shrub.scale.y=.78;shrub.castShadow=true;group.add(shrub)}group.position.set(x,0,z);scene.add(group)}}
+// distant clubhouse
+const building=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(8,2.5,3),mat(0xe4d6b7));base.position.y=1.25;building.add(base);const roof=new THREE.Mesh(new THREE.ConeGeometry(5.5,1.5,4),mat(0x8c3430));roof.rotation.y=Math.PI/4;roof.position.y=3.1;building.add(roof);// Clubhouse windows and entrance details
+for(let j=0;j<3;j++){const win=new THREE.Mesh(new THREE.BoxGeometry(1.35,.82,.055),new THREE.MeshStandardMaterial({color:0x5e8790,metalness:.22,roughness:.22}));win.position.set(-13.2+j*2.2,1.55,-40.46);building.add(win);const frame=new THREE.Mesh(new THREE.BoxGeometry(1.48,.95,.07),mat(0xf0e5d0,.5));frame.position.copy(win.position);frame.position.z-=.045;building.add(frame)}
+const door=new THREE.Mesh(new THREE.BoxGeometry(.85,1.65,.08),mat(0x553c2d,.55));door.position.set(-11,0.82,-40.45);building.add(door);
+building.position.set(-11,0,-42);scene.add(building);
+// player simple stylized 3D avatar
+const player=new THREE.Group();const skin=mat(0xb77c55),shirt=mat(0x111820),red=mat(0xd91f34),shorts=mat(0x171b20),shoe=mat(0x11151a),white=mat(0xe6e8e8,.35);
+function mesh(g,m,x,y,z,parent=player){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+mesh(new THREE.CapsuleGeometry(.38,.65,6,10),shirt,0,1.55,0);mesh(new THREE.SphereGeometry(.31,16,12),skin,0,2.35,0);mesh(new THREE.CylinderGeometry(.34,.34,.12,16),shoe,0,2.62,0);mesh(new THREE.ConeGeometry(.34,.13,16),shoe,0,2.68,0);
+mesh(new THREE.BoxGeometry(.78,.1,.43),red,0,1.8,.02);mesh(new THREE.CapsuleGeometry(.22,.48,4,8),shorts,-.19,.88,0);mesh(new THREE.CapsuleGeometry(.22,.48,4,8),shorts,.19,.88,0);
+const legL=mesh(new THREE.CapsuleGeometry(.13,.65,4,8),skin,-.2,.35,0),legR=mesh(new THREE.CapsuleGeometry(.13,.65,4,8),skin,.2,.35,0);legL.rotation.z=-.08;legR.rotation.z=.08;
+mesh(new THREE.BoxGeometry(.34,.15,.55),shoe,-.2,.04,.17);mesh(new THREE.BoxGeometry(.34,.15,.55),shoe,.2,.04,.17);
+const armL=mesh(new THREE.CapsuleGeometry(.12,.58,4,8),shirt,-.48,1.55,0),armR=mesh(new THREE.CapsuleGeometry(.12,.58,4,8),shirt,.48,1.55,0);
+armL.rotation.z=-.22;armR.rotation.z=.22;
+player.position.set(0,0,3.1);scene.add(player);
+// ball with panel-like markings
+const ballGroup=new THREE.Group();const ball=new THREE.Mesh(new THREE.SphereGeometry(.36,32,24),new THREE.MeshStandardMaterial({color:0xf1f1ed,roughness:.48}));ball.castShadow=true;ballGroup.add(ball);for(let i=0;i<5;i++){const patch=new THREE.Mesh(new THREE.SphereGeometry(.365,12,8, i*1.256,.65,.7),mat(i%2?0x15191d:0xd9273d,.55));patch.scale.set(1.003,1.003,1.003);ballGroup.add(patch)}ballGroup.position.set(0,.37,1.2);scene.add(ballGroup);
+// Visible aiming guide: a clean white trajectory line like a real FootGolf aiming view.
+const aimGeometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-12)]);
+const aimLine=new THREE.Line(aimGeometry,new THREE.LineDashedMaterial({color:0xffffff,dashSize:1.15,gapSize:.48,transparent:true,opacity:.9}));
+aimLine.computeLineDistances();scene.add(aimLine);
+const teeMarkerMat=mat(0xe62d35,.55);
+for(const x of [-2.25,2.25]){const marker=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),teeMarkerMat);marker.scale.set(1,.62,1);marker.position.set(x,.22,3.2);marker.castShadow=true;scene.add(marker);}
+
+let velocity=new THREE.Vector3(),rolling=false,shot=false,spin=0,aimAngle=0,dragStart=null,aimDragging=false,releaseHandled=false,dragForward=new THREE.Vector3(0,0,-1),dragRight=new THREE.Vector3(1,0,0),kickAnim=0,sinking=false,sinkTime=0,strokeCount=0,roundFinished=false;
+const HOLE_PAR=4;
+const scoreNames={'-3':'ALBATROSS','-2':'EAGLE','-1':'BIRDIE','0':'PAR','1':'BOGEY','2':'DOUBLE BOGEY','3':'TRIPLE BOGEY'};
+function finishHole(){roundFinished=true;rolling=false;sinking=false;velocity.set(0,0,0);ballGroup.visible=false;const diff=strokeCount-HOLE_PAR;const name=strokeCount===1?'HOLE IN ONE':(scoreNames[diff]|| (diff>0?`${diff} OVER PAR`:`${Math.abs(diff)} UNDER PAR`));status.textContent=`${name} · ${strokeCount} STROKE${strokeCount===1?'':'S'}`;toast.textContent=name+'!';toast.classList.remove('hidden');}
+const playerHomeZ=3.1;let playerShotX=0,playerShotZ=playerHomeZ;
+const wind=new THREE.Vector3(2.4,0,-1.8);
+document.getElementById('windText').textContent='↘ 11 km/h';
+const power=document.getElementById('power'),pText=document.getElementById('powerText'),aimText=document.getElementById('aimText'),shotType=document.getElementById('shotType'),status=document.getElementById('status'),toast=document.getElementById('toast');
+power.addEventListener('input',()=>pText.textContent=power.value+'%');
+document.querySelectorAll('.shotBtn').forEach(btn=>btn.addEventListener('click',()=>{shotType.value=btn.dataset.shot;document.querySelectorAll('.shotBtn').forEach(b=>b.classList.toggle('active',b===btn));}));
+function updateAim(){const shown=((Math.round(aimAngle)%360)+360)%360;aimText.textContent=shown+'° · Drag ke sasaran';}
+
+function updateDragAim(e){
+ const dx=e.clientX-dragStart.x,dy=e.clientY-dragStart.y;
+ // Tarikan ke bawah pada skrin bermaksud bola bergerak menjauhi pemain.
+ const worldX=dragRight.x*dx+dragForward.x*(-dy);
+ const worldZ=dragRight.z*dx+dragForward.z*(-dy);
+ aimAngle=THREE.MathUtils.radToDeg(Math.atan2(worldX,-worldZ));
+ const dragLength=Math.hypot(dx,dy);
+ const pct=Math.round(THREE.MathUtils.clamp(dragLength/2.15,0,100));
+ power.value=String(pct);pText.textContent=pct+'%';
+ updateAim();
+ status.textContent='Arah '+(((Math.round(aimAngle)%360)+360)%360)+'° · Kuasa '+pct+'%';
+}
+function startDrag(clientX,clientY){
+ if(rolling||roundFinished||dragStart)return;
+ dragStart={x:clientX,y:clientY};aimDragging=true;
+ const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;f.normalize();dragForward.copy(f);
+ dragRight.crossVectors(dragForward,new THREE.Vector3(0,1,0)).normalize();
+ toast.textContent='Tarik ke belakang untuk sasarkan bola · Lepaskan untuk sepak';
+ toast.classList.remove('hidden');
+}
+function moveDrag(clientX,clientY){
+ if(!dragStart||rolling)return;
+ updateDragAim({clientX,clientY});
+}
+function finishDrag(clientX,clientY){
+ if(!dragStart||releaseHandled)return;
+ releaseHandled=true;
+ const travel=Math.hypot(clientX-dragStart.x,clientY-dragStart.y);
+ updateDragAim({clientX,clientY});
+ dragStart=null;aimDragging=false;
+ if(travel>8 && Number(power.value)>0) kickShot();
+ else {status.textContent='Tarik jari lebih jauh untuk sepak';}
+ releaseHandled=false;
+}
+
+// iPhone/iPad: listen at document level in capture phase.
+// The HUD overlays parts of the canvas, so canvas-only touch listeners can miss
+// a drag that starts over an overlay. Ignore actual controls, but accept course/HUD background.
+function isInteractiveTarget(target){
+ return !!(target && target.closest && target.closest('button,input,select,textarea,a,.shotBtn'));
+}
+document.addEventListener('touchstart',e=>{
+ if(e.touches.length!==1 || isInteractiveTarget(e.target))return;
+ e.preventDefault();
+ const t=e.changedTouches[0];
+ startDrag(t.clientX,t.clientY);
+},{capture:true,passive:false});
+document.addEventListener('touchmove',e=>{
+ if(!dragStart)return;
+ e.preventDefault();
+ const t=e.touches[0];
+ if(t)moveDrag(t.clientX,t.clientY);
+},{capture:true,passive:false});
+document.addEventListener('touchend',e=>{
+ if(!dragStart)return;
+ e.preventDefault();
+ const t=e.changedTouches[0];
+ if(t)finishDrag(t.clientX,t.clientY);
+},{capture:true,passive:false});
+document.addEventListener('touchcancel',e=>{
+ if(!dragStart)return;
+ const t=e.changedTouches[0];
+ if(t)finishDrag(t.clientX,t.clientY);
+},{capture:true,passive:false});
+
+// Pointer fallback for non-touch devices.
+if(!(('ontouchstart' in window) || navigator.maxTouchPoints>0)){
+ document.addEventListener('pointerdown',e=>{
+   if(e.button!==0 || isInteractiveTarget(e.target))return;
+   e.preventDefault();startDrag(e.clientX,e.clientY);
+ },true);
+ document.addEventListener('pointermove',e=>moveDrag(e.clientX,e.clientY),true);
+ document.addEventListener('pointerup',e=>finishDrag(e.clientX,e.clientY),true);
+ document.addEventListener('pointercancel',e=>finishDrag(e.clientX,e.clientY),true);
+}
+function reset(){kickAnim=0;sinking=false;sinkTime=0;strokeCount=0;roundFinished=false;legR.rotation.set(0,0,.08);legL.rotation.set(0,0,-.08);armL.rotation.set(0,0,-.22);armR.rotation.set(0,0,.22);player.rotation.set(0,0,0);playerShotX=0;playerShotZ=playerHomeZ;player.position.set(playerShotX,0,playerShotZ);ballGroup.visible=true;ballGroup.scale.setScalar(1);ballGroup.position.set(0,.37,1.2);ballGroup.rotation.set(0,0,0);velocity.set(0,0,0);rolling=false;shot=false;player.visible=true;status.textContent='Hole 01 · PAR '+HOLE_PAR+' · 0 strokes';aimAngle=0;updateAim();toast.textContent='Tarik dari bola ke sasaran: arah + jarak tarikan = power';toast.classList.remove('hidden');camera.position.set(0,7,13)}
+function kickShot(){if(rolling||roundFinished)return;const p=Number(power.value)/100;const powerCurve=Math.pow(p,.88);const a=THREE.MathUtils.degToRad(aimAngle);const type=shotType.value;let lift=0.25+powerCurve*.35;
+if(type==='loft')lift=1.8+powerCurve*8.2;
+else if(type==='chip')lift=.55+powerCurve*8.9;
+const forward=type==='ground'?(1.8+powerCurve*11.5):(type==='loft'?(3.0+powerCurve*21.0):(2.5+powerCurve*13.5));velocity.set(Math.sin(a)*forward,lift,-Math.cos(a)*forward);kickAnim=0.001;playerShotX=ballGroup.position.x;playerShotZ=ballGroup.position.z+1.9;player.position.set(playerShotX,0,playerShotZ);legR.rotation.set(0,0,.08);legL.rotation.set(0,0,-.08);spin=Math.sign(a)*(.35+p*.9);rolling=true;shot=true;strokeCount++;player.rotation.x=-.12;status.textContent=`SHOT ${strokeCount} · PAR ${HOLE_PAR}`;toast.textContent=type==='chip'?'CHIP SHOT!':type==='loft'?'HIGH SHOT!':'GROUND SHOT!';setTimeout(()=>toast.classList.add('hidden'),1400)}
+
+document.getElementById('reset').onclick=reset;
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);
+if(kickAnim>0){
+  kickAnim+=dt;
+  const t=kickAnim;
+  // Noticeable run-up, backswing, contact and follow-through animation.
+  let swing=0, lean=0, step=0;
+  if(t<.38){step=Math.sin((t/.38)*Math.PI)*.10; swing=-.42*(t/.38); lean=-.07;}
+  else if(t<.88){const q=(t-.38)/.50;swing=-.42+1.55*q;lean=-.09;step=.06;}
+  else if(t<1.55){const q=(t-.88)/.67;swing=1.13*(1-q);lean=.10*(1-q);step=.08*(1-q);}
+  else {swing=0;lean=0;step=0;}
+  legR.rotation.x=swing; legL.rotation.x=-step;
+  armL.rotation.x=-swing*.58-step; armR.rotation.x=swing*.48+step;
+  player.rotation.x=lean;
+  player.position.y=Math.abs(Math.sin(t*10))*.045;
+  player.position.x=playerShotX;player.position.z=playerShotZ-step*.7;
+  if(t>1.85){kickAnim=0;legR.rotation.set(0,0,.08);legL.rotation.set(0,0,-.08);armL.rotation.set(0,0,-.22);armR.rotation.set(0,0,.22);player.rotation.set(0,0,0);player.position.set(playerShotX,0,playerShotZ);}
+}else if(!rolling){const idle=Math.sin(performance.now()*.002)*.025;player.position.y=idle;}
+if(sinking){sinkTime+=dt;ballGroup.position.y=Math.max(-.42,.36-sinkTime*1.9);ballGroup.scale.setScalar(Math.max(.12,1-sinkTime*.85));if(sinkTime>.42){finishHole();}}
+if(rolling&&!sinking){if(Math.hypot(ballGroup.position.x,ballGroup.position.z+31)<.82&&ballGroup.position.y<1.05){sinking=true;sinkTime=0;velocity.set(0,0,0);}else{const steps=Math.max(1,Math.ceil(dt/(1/120))),h=dt/steps;for(let k=0;k<steps;k++){if(ballGroup.position.y>.365){velocity.x+=wind.x*.12*h;velocity.z+=wind.z*.12*h;velocity.y-=9.81*h;velocity.x+=(-velocity.z)*spin*.055*h;velocity.multiplyScalar(Math.exp(-.055*h));}else{velocity.y=0;const speed=Math.hypot(velocity.x,velocity.z);if(speed>0){const f=Math.max(0,speed-2.35*h)/speed;velocity.x*=f;velocity.z*=f;}velocity.x+=wind.x*.018*h;velocity.z+=wind.z*.018*h;velocity.x+=(-velocity.z)*spin*.022*h;spin*=Math.exp(-1.25*h);}ballGroup.position.addScaledVector(velocity,h);if(ballGroup.position.y<.36){ballGroup.position.y=.36;if(velocity.y < -1.0){const impact=Math.abs(velocity.y);const restitution=THREE.MathUtils.clamp(.30-impact*.008,.16,.30);velocity.y=impact*restitution;velocity.x*=.91;velocity.z*=.91;}else velocity.y=0;}}ballGroup.rotation.x+=velocity.z*dt*1.75;ballGroup.rotation.z-=velocity.x*dt*1.75;if(Math.hypot(velocity.x,velocity.z)<.12&&Math.abs(velocity.y)<.18){velocity.set(0,0,0);rolling=false;shot=false;playerShotX=ballGroup.position.x;playerShotZ=ballGroup.position.z+1.9;player.position.set(playerShotX,0,playerShotZ);status.textContent=`Shot ${strokeCount} complete · Adjust aim for next shot`;}if(Math.hypot(ballGroup.position.x,ballGroup.position.z+31)<.82&&ballGroup.position.y<.85){sinking=true;sinkTime=0;velocity.set(0,0,0);}}}
+const target=new THREE.Vector3(ballGroup.position.x*.25,0,ballGroup.position.z-4);const desired=new THREE.Vector3(ballGroup.position.x*.25,6.5,ballGroup.position.z+10);if(shot){camera.position.lerp(desired,.035);camera.lookAt(target)}else{const aimRad=THREE.MathUtils.degToRad(aimAngle);const aimDir=new THREE.Vector3(Math.sin(aimRad),0,-Math.cos(aimRad));const cameraAimPos=new THREE.Vector3(playerShotX-aimDir.x*9,4.7,playerShotZ-aimDir.z*9);const cameraAimTarget=new THREE.Vector3(playerShotX+aimDir.x*22,1.0,playerShotZ+aimDir.z*22);if(!aimDragging){camera.position.lerp(cameraAimPos,.09);camera.lookAt(cameraAimTarget)}}if(!shot&&!roundFinished){const ar=THREE.MathUtils.degToRad(aimAngle);const dir=new THREE.Vector3(Math.sin(ar),0,-Math.cos(ar));const start=ballGroup.position.clone().setY(.16);const end=start.clone().addScaledVector(dir,Math.min(42,Math.max(12,Math.hypot(ballGroup.position.x,ballGroup.position.z+31))));aimLine.geometry.setFromPoints([start,end]);aimLine.computeLineDistances();aimLine.visible=true;const meters=Math.round(Math.hypot(ballGroup.position.x,ballGroup.position.z+31)*3);document.getElementById('distanceValue').innerHTML=meters+'<small> m</small>';document.getElementById('topDistance').textContent=meters+' m';document.getElementById('aimHint').textContent='↓ Drag kiri / kanan untuk aim';}else{aimLine.visible=false;document.getElementById('aimHint').textContent=rolling?'KAMERA MENGIKUTI BOLA':'HOLE OUT';}renderer.render(scene,camera)}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
