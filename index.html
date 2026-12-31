@@ -35,6 +35,8 @@ button{border:1px solid #ffffff35;border-radius:13px;background:#102039ed;color:
 .hidden{display:none}
 .scoreBtn{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 76px);pointer-events:auto;padding:9px 13px;font-size:12px;background:#172b24ed;border-color:#e3c46b}
 .scorePanel{position:absolute;inset:0;background:#06120fee;display:flex;align-items:center;justify-content:center;padding:18px;pointer-events:auto;z-index:5}
+/* Keep the scorecard hidden when the hidden class is applied. */
+.scorePanel.hidden{display:none !important}
 .scoreCard{width:min(520px,100%);max-height:88vh;overflow:auto;background:linear-gradient(155deg,#18372a,#0d1c18);border:1px solid #d9bb65;border-radius:20px;padding:17px;box-shadow:0 18px 55px #000b}
 .scoreHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.scoreHead strong{font-size:20px;letter-spacing:.5px}.scoreHead small{display:block;color:#c6d4c9;font-size:11px;margin-top:4px}
 .scoreStats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0 14px}.scoreStat{background:#ffffff12;border:1px solid #ffffff20;border-radius:12px;padding:9px;text-align:center}.scoreStat b{display:block;font-size:20px;color:#f2d36f}.scoreStat span{font-size:9px;color:#c7d4cc;letter-spacing:.7px}
